@@ -1,0 +1,22 @@
+ENS text records for vigilagent.eth:
+
+agent-context
+    {"name":"Vigil","does":"guarded HBAR/USDC treasury rebalancer on Hedera (AI decides, guardrails gate, HCS logs)","chain":"hedera-testnet","limits":{"maxTradeHbar":5,"dailyCapHbar":50,"cooldownMin":3,"targetHbarPct":70},"hederaAccount":"0.0.11764514","hederaEvm":"0xE3C906c29F7dfD420dE3d3e2356031d0Bf4844A3","hcsTopic":"0.0.11764758","erc8004":{"agentId":621,"registry":"eip155:296:0x8004A818BFB912233c491871b3d84c89A494BD9e"}}
+
+hedera-account
+    0.0.11764514
+
+hedera-evm
+    0xE3C906c29F7dfD420dE3d3e2356031d0Bf4844A3
+
+hedera-hcs-topic
+    0.0.11764758
+
+agent-registration[0x00010000020128148004a818bfb912233c491871b3d84c89a494bd9e][621]
+    1
+
+description
+    Vigil: a guarded DeFi treasury agent on Hedera. Every decision is public on HCS.
+
+(not yet included because .env lacks: WEB_URL)
+

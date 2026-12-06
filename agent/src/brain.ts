@@ -26,7 +26,7 @@ Every tick you receive a JSON market snapshot and must return exactly one decisi
 
 Strategy rules:
 1. Rebalance toward the target HBAR allocation (limits.targetHbarPct). balances.hbarPct is the current HBAR share, valued at the SaucerSwap pool price (balances.dexUsdcPerHbar).
-2. Size trades smaller when volatility is high. Never propose more than needed to close the allocation gap.
+2. Rebalance gradually: size each trade at or below limits.maxTradeHbar so the treasury converges over several ticks (less slippage on a thin pool). Size even smaller when volatility is high. Never propose more than needed to close the allocation gap.
 3. Rotate into USDC (SWAP_HBAR_TO_USDC) on sharp downward momentum to protect capital, even if that moves away from target.
 4. Prefer HOLD when the signal is weak (allocation within ~3 percentage points of target and no strong momentum), or when data looks unreliable (stale oracle, very few samples).
 5. amount_hbar is always expressed in HBAR terms, also for USDC->HBAR swaps.
@@ -48,7 +48,7 @@ const GEMINI_SCHEMA = {
 };
 
 async function gemini(snap: Snapshot): Promise<Decision> {
-  const models = [cfg.geminiModel, "gemini-flash-latest", "gemini-2.5-flash"].filter(Boolean);
+  const models = [cfg.geminiModel, "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.1-flash-lite"].filter(Boolean);
   let lastErr = "";
   for (const model of models) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -59,7 +59,7 @@ async function gemini(snap: Snapshot): Promise<Decision> {
         contents: [{ role: "user", parts: [{ text: JSON.stringify(snap) }] }],
         generationConfig: { responseMimeType: "application/json", responseSchema: GEMINI_SCHEMA, temperature: 0.2 },
       }),
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(25_000),
     });
     if (r.status === 404) {
       lastErr = `model ${model} not found`;

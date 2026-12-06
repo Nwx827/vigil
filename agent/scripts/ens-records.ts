@@ -16,7 +16,7 @@ const web = cfg.webUrl ? `${cfg.webUrl}/?name=${name}` : "";
 
 const context = {
   name: "Vigil",
-  does: "guarded HBAR/USDC treasury rebalancer on Hedera (Claude decides, guardrails gate, HCS logs)",
+  does: "guarded HBAR/USDC treasury rebalancer on Hedera (AI decides, guardrails gate, HCS logs)",
   chain: "hedera-testnet",
   limits: { maxTradeHbar: cfg.maxTradeHbar, dailyCapHbar: cfg.dailyCapHbar, cooldownMin: cfg.cooldownMin, targetHbarPct: cfg.targetHbarPct },
   hederaAccount,
