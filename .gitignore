@@ -6,3 +6,4 @@ agent/data/*.json
 .vercel
 dist/
 demo/*.webm
+agentic agents-vigil/
