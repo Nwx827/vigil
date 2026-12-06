@@ -5,3 +5,4 @@ agent/data/*.json
 !agent/data/.gitkeep
 .vercel
 dist/
+demo/*.webm

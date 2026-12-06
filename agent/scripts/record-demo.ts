@@ -129,7 +129,7 @@ async function term(page: Page, typed: string[], waitDoneOf: number) {
     else if (part === "\n") { await sleep(rnd(300, 600)); await page.keyboard.press("Enter"); }
     else await typeHuman(page, part);
   }
-  await page.waitForFunction((n) => ((window as any).__done || 0) >= n, waitDoneOf, { timeout: 180_000 });
+  await page.waitForFunction(() => ((window as any).__done || 0) >= 1, undefined, { timeout: 180_000 }); // page reloads per visit, so 1 command per visit
   await sleep(1200);
   return (await page.evaluate(() => (window as any).__lastOut as string)) || "";
 }
