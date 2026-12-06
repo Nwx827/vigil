@@ -1,0 +1,32 @@
+{
+  "name": "vigil-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "agent": "tsx src/loop.ts",
+    "once": "tsx src/loop.ts --once",
+    "approve": "tsx src/approve.ts",
+    "pending": "tsx src/approve.ts --list",
+    "doctor": "tsx scripts/doctor.ts",
+    "keygen": "tsx scripts/keygen.ts",
+    "setup:hcs": "tsx scripts/setup-hcs.ts",
+    "setup:usdc": "tsx scripts/associate-usdc.ts",
+    "setup:8004": "tsx scripts/register-8004.ts",
+    "ens:records": "tsx scripts/ens-records.ts",
+    "web": "npx --yes serve ../web -l 5173",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "@hashgraph/sdk": "^2.81.0",
+    "dotenv": "^18.0.10",
+    "viem": "^2.58.10",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

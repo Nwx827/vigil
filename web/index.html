@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Vigil · ENS-discovered DeFi agent on Hedera</title>
+<style>
+  :root { --bg:#0b0d12; --card:#141821; --line:#232938; --text:#e7eaf0; --muted:#8b93a7; --acc:#7c9cff; --ok:#3ccf91; --warn:#f5b84a; --bad:#ff6b6b; --info:#58b4ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  a { color:var(--acc); text-decoration:none; } a:hover { text-decoration:underline; }
+  header { padding:28px 24px 8px; max-width:1100px; margin:0 auto; }
+  h1 { margin:0; font-size:26px; letter-spacing:-.02em; } h1 span { color:var(--acc); }
+  .sub { color:var(--muted); margin-top:4px; }
+  main { max-width:1100px; margin:0 auto; padding:12px 24px 60px; }
+  form { display:flex; gap:8px; margin:16px 0 20px; }
+  input { flex:1; padding:12px 14px; border-radius:10px; border:1px solid var(--line); background:#0f1219; color:var(--text); font-size:15px; }
+  button { padding:12px 18px; border-radius:10px; border:0; background:var(--acc); color:#0b0d12; font-weight:600; cursor:pointer; }
+  .grid { display:grid; grid-template-columns: 1.2fr 1fr; gap:16px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+  .card h2 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:600; }
+  .kv { display:grid; grid-template-columns: 150px 1fr; gap:6px 12px; font-size:13px; }
+  .kv div:nth-child(odd) { color:var(--muted); }
+  code, .mono { font-family: ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; word-break:break-all; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:.04em; }
+  .EXECUTED,.APPROVED { background:rgba(60,207,145,.15); color:var(--ok); }
+  .HELD { background:rgba(245,184,74,.15); color:var(--warn); }
+  .REJECTED,.FAILED { background:rgba(255,107,107,.15); color:var(--bad); }
+  .NO_ACTION { background:rgba(139,147,167,.15); color:var(--muted); }
+  .verified { color:var(--ok); font-weight:600; } .unverified { color:var(--bad); font-weight:600; }
+  .stats { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+  .stat { background:#0f1219; border:1px solid var(--line); border-radius:10px; padding:8px 12px; min-width:92px; }
+  .stat b { display:block; font-size:18px; }
+  .stat span { color:var(--muted); font-size:11px; }
+  .timeline { margin-top:16px; }
+  .item { display:grid; grid-template-columns: 110px 1fr; gap:14px; padding:14px 0; border-top:1px solid var(--line); }
+  .item:first-child { border-top:0; }
+  .when { color:var(--muted); font-size:12px; }
+  .head { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .reason { margin:6px 0 4px; }
+  .meta { color:var(--muted); font-size:12px; }
+  .banner { background:rgba(245,184,74,.12); border:1px solid rgba(245,184,74,.35); color:var(--warn); border-radius:12px; padding:12px 16px; margin-bottom:16px; }
+  .err { background:rgba(255,107,107,.12); border:1px solid rgba(255,107,107,.35); color:var(--bad); border-radius:12px; padding:12px 16px; margin-bottom:16px; }
+  .muted { color:var(--muted); }
+  .flow { color:var(--muted); font-size:12px; margin-top:10px; }
+  details summary { cursor:pointer; color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Vigil <span>·</span> guarded DeFi agent</h1>
+  <div class="sub">Type an agent's ENS name. Everything below (Hedera account, audit log, ERC-8004 identity, limits) is discovered from ENS on Sepolia and verified on Hedera. Nothing is hard-coded.</div>
+</header>
+<main>
+  <form id="f"><input id="name" placeholder="vigil.yourname.eth" autocomplete="off" spellcheck="false" /><button>Resolve</button></form>
+  <div id="msg"></div>
+  <div id="app"></div>
+</main>
+<script type="module">
+import { createPublicClient, http, fallback } from "https://esm.sh/viem@2.58.10";
+import { sepolia } from "https://esm.sh/viem@2.58.10/chains";
+import { normalize } from "https://esm.sh/viem@2.58.10/ens";
+
+const qs = new URLSearchParams(location.search);
+const RPCS = [qs.get("rpc"), "https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.drpc.org", "https://rpc.sepolia.org"].filter(Boolean);
+const ens = createPublicClient({ chain: sepolia, transport: fallback(RPCS.map((u) => http(u))) });
+const MIRROR = "https://testnet.mirrornode.hedera.com/api/v1";
+const HASHSCAN = "https://hashscan.io/testnet";
+// ERC-7930 interop address prefix for eip155:296 (Hedera testnet); the registry address comes from ENS (agent-context.erc8004.registry)
+const erc7930 = (chainId, addr) => {
+  const ref = chainId.toString(16).padStart(chainId > 255 ? 4 : 2, "0");
+  return "0x0001" + "0000" + (ref.length / 2).toString(16).padStart(2, "0") + ref + "14" + addr.toLowerCase().replace(/^0x/, "");
+};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const short = (s, n = 10) => (s && s.length > 2 * n ? `${s.slice(0, n)}…${s.slice(-6)}` : s);
+
+let timer, current;
+
+async function text(name, key) {
+  try { return await ens.getEnsText({ name, key }); } catch { return null; }
+}
+
+async function mirror(p, init) {
+  const r = await fetch(MIRROR + p, init);
+  if (!r.ok) throw new Error(`mirror ${p} ${r.status}`);
+  return r.json();
+}
+
+async function ownerOf(registry, agentId) {
+  const data = "0x6352211e" + BigInt(agentId).toString(16).padStart(64, "0");
+  const r = await mirror("/contracts/call", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ to: registry, data, block: "latest" }) });
+  return "0x" + r.result.slice(-40);
+}
+
+async function resolveAgent(raw) {
+  const name = normalize(raw.trim());
+  const [contextRaw, account, evm, topic, endpoint, description, resolver] = await Promise.all([
+    text(name, "agent-context"), text(name, "hedera-account"), text(name, "hedera-evm"), text(name, "hedera-hcs-topic"),
+    text(name, "agent-endpoint[web]"), text(name, "description"), ens.getEnsResolver({ name }).catch(() => null),
+  ]);
+  let context = null;
+  try { context = contextRaw ? JSON.parse(contextRaw) : null; } catch { context = { raw: contextRaw }; }
+  const hederaAccount = account || context?.hederaAccount;
+  const hcsTopic = topic || context?.hcsTopic;
+  const hederaEvm = evm || context?.hederaEvm;
+  if (!hederaAccount && !hcsTopic) throw new Error(`${name} has no Vigil records (agent-context / hedera-account / hedera-hcs-topic). Is the name right, and are the records set on Sepolia?`);
+
+  // ENSIP-25: name -> registry entry (text record) and registry entry -> owner (on Hedera). Both must agree.
+  let reg = null;
+  if (context?.erc8004?.agentId !== undefined) {
+    const [ns, chain, registry] = String(context.erc8004.registry).split(":");
+    const key = `agent-registration[${erc7930(Number(chain), registry)}][${context.erc8004.agentId}]`;
+    const [flag, owner] = await Promise.all([text(name, key), ownerOf(registry, context.erc8004.agentId).catch(() => null)]);
+    reg = { agentId: context.erc8004.agentId, registry, chain, key, ensFlag: flag, owner, ownerMatches: !!owner && !!hederaEvm && owner.toLowerCase() === hederaEvm.toLowerCase() };
+  }
+  return { name, context, hederaAccount, hederaEvm, hcsTopic, endpoint, description, resolver, reg };
+}
+
+async function loadLive(a) {
+  const [acct, toks, msgs] = await Promise.all([
+    a.hederaAccount ? mirror(`/accounts/${a.hederaAccount}`).catch(() => null) : null,
+    a.hederaAccount ? mirror(`/accounts/${a.hederaAccount}/tokens?limit=25`).catch(() => null) : null,
+    a.hcsTopic ? mirror(`/topics/${a.hcsTopic}/messages?order=desc&limit=50`).catch(() => null) : null,
+  ]);
+  const entries = (msgs?.messages ?? []).map((m) => {
+    let e;
+    try { e = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m.message), (c) => c.charCodeAt(0)))); } catch { e = { status: "?", reasoning: "(non-JSON message)" }; }
+    return { ...e, _seq: m.sequence_number, _cts: m.consensus_timestamp, _payer: m.payer_account_id };
+  });
+  return { acct, toks, entries };
+}
+
+function profile(a, live) {
+  const c = a.context || {};
+  const hbar = live.acct ? (Number(live.acct.balance.balance) / 1e8).toFixed(2) : "?";
+  const usdcTok = (live.toks?.tokens ?? []).find((t) => t.token_id === "0.0.5449");
+  const usdc = usdcTok ? (Number(usdcTok.balance) / 1e6).toFixed(4) : "0";
+  const lim = c.limits || {};
+  const r = a.reg;
+  const regHtml = r
+    ? `<div>ERC-8004</div><div>agent #${esc(r.agentId)} on <a target="_blank" href="${HASHSCAN}/contract/${esc(r.registry)}">IdentityRegistry (chain ${esc(r.chain)})</a><br>
+       ${r.ensFlag === "1" && r.ownerMatches ? `<span class="verified">✓ verified both ways</span> <span class="muted">(ENSIP-25 record = 1, ownerOf(${esc(r.agentId)}) = hedera-evm)</span>` : `<span class="unverified">✗ not verified</span> <span class="muted">(ENSIP-25 record: ${esc(r.ensFlag ?? "missing")}, owner ${esc(short(r.owner || "?"))})</span>`}</div>`
+    : `<div>ERC-8004</div><div class="muted">no registry link in agent-context</div>`;
+  return `
+  <div class="card">
+    <h2>Identity · from ENS</h2>
+    <div class="kv">
+      <div>ENS name</div><div><a target="_blank" href="https://sepolia.app.ens.domains/${esc(a.name)}">${esc(a.name)}</a></div>
+      <div>Does</div><div>${esc(c.does || a.description || "-")}</div>
+      <div>Hedera account</div><div><a target="_blank" href="${HASHSCAN}/account/${esc(a.hederaAccount)}">${esc(a.hederaAccount || "-")}</a> <span class="mono muted">${esc(short(a.hederaEvm || ""))}</span></div>
+      <div>Audit log (HCS)</div><div>${a.hcsTopic ? `<a target="_blank" href="${HASHSCAN}/topic/${esc(a.hcsTopic)}">${esc(a.hcsTopic)}</a>` : "-"}</div>
+      ${regHtml}
+      <div>Resolver</div><div class="mono muted">${esc(a.resolver || "-")}</div>
+    </div>
+    <details style="margin-top:10px"><summary>raw agent-context record</summary><pre class="mono">${esc(JSON.stringify(a.context, null, 2))}</pre></details>
+  </div>
+  <div class="card">
+    <h2>Treasury & guardrails</h2>
+    <div class="stats">
+      <div class="stat"><b>${hbar}</b><span>HBAR</span></div>
+      <div class="stat"><b>${usdc}</b><span>USDC (0.0.5449)</span></div>
+      <div class="stat"><b>${esc(lim.targetHbarPct ?? "?")}%</b><span>target HBAR</span></div>
+    </div>
+    <div class="kv" style="margin-top:12px">
+      <div>Auto-execute limit</div><div>${esc(lim.maxTradeHbar ?? "?")} HBAR per trade (larger → human approval)</div>
+      <div>Daily cap</div><div>${esc(lim.dailyCapHbar ?? "?")} HBAR</div>
+      <div>Cooldown</div><div>${esc(lim.cooldownMin ?? "?")} min between auto trades</div>
+    </div>
+    <div class="flow">Oracle price → Claude decides (JSON) → deterministic guardrails → SaucerSwap swap → HCS log</div>
+  </div>`;
+}
+
+function timeline(a, live) {
+  const es = live.entries;
+  if (!es.length) return `<div class="card timeline"><h2>Decision trail · HCS ${esc(a.hcsTopic || "")}</h2><div class="muted">No decisions logged yet.</div></div>`;
+  const resolved = new Set(es.filter((e) => e.ref).map((e) => e.ref));
+  const pending = es.filter((e) => e.status === "HELD" && !resolved.has(e.id));
+  const count = (s) => es.filter((e) => e.status === s).length;
+  const banner = pending.length
+    ? `<div class="banner">⏸ ${pending.length} decision(s) awaiting human approval: ${pending.map((p) => `<b>${esc(p.id)}</b> (${esc(p.action)} ${esc(p.amount)} HBAR)`).join(", ")}</div>`
+    : "";
+  const rows = es.map((e) => {
+    const t = new Date(Number(e._cts.split(".")[0]) * 1000);
+    const awaiting = e.status === "HELD" && !resolved.has(e.id);
+    return `<div class="item">
+      <div class="when">${t.toLocaleTimeString()}<br>${t.toLocaleDateString()}<br><a target="_blank" href="${HASHSCAN}/topic/${esc(a.hcsTopic)}">HCS #${e._seq}</a></div>
+      <div>
+        <div class="head"><span class="badge ${esc(e.status)}">${esc(awaiting ? "AWAITING APPROVAL" : e.status)}</span>
+          <b>${esc(e.action || "")}${e.amount ? ` ${esc(e.amount)} HBAR` : ""}</b>
+          ${e.confidence !== undefined ? `<span class="muted">conf ${esc(e.confidence)}</span>` : ""}
+          ${e.ref ? `<span class="muted">for decision ${esc(e.ref)}</span>` : ""}
+          ${e.forced ? `<span class="badge NO_ACTION">demo override: ${esc(e.forced)}</span>` : ""}</div>
+        ${e.reasoning ? `<div class="reason">“${esc(e.reasoning)}”</div>` : ""}
+        <div class="meta">
+          ${e.price ? `price $${esc(e.price)} (${esc(e.source)}) · ` : ""}${e.momentum !== undefined ? `momentum ${esc(e.momentum)}% · vol ${esc(e.volatility)}% · ` : ""}${e.hbarPct !== undefined ? `alloc ${esc(e.hbarPct)}% HBAR · ` : ""}
+          guard: <b>${esc(e.verdict || "")}</b> ${esc(e.reason || "")}
+          ${e.brain ? ` · brain: ${esc(e.brain)}` : ""}
+          ${e.tx ? ` · <a target="_blank" href="${HASHSCAN}/transaction/${esc(e.tx)}">swap tx ${esc(short(e.tx, 8))}</a> ${esc(e.out || "")}` : ""}
+          · id ${esc(e.id)}
+        </div>
+      </div></div>`;
+  }).join("");
+  return `${banner}<div class="card timeline"><h2>Decision trail · HCS ${esc(a.hcsTopic)} · auto-refresh 10s</h2>
+    <div class="stats" style="margin-bottom:8px">
+      <div class="stat"><b>${es.length}</b><span>decisions</span></div>
+      <div class="stat"><b>${count("EXECUTED") + count("APPROVED")}</b><span>executed</span></div>
+      <div class="stat"><b>${count("HELD")}</b><span>held</span></div>
+      <div class="stat"><b>${count("REJECTED")}</b><span>rejected</span></div>
+      <div class="stat"><b>${count("NO_ACTION")}</b><span>hold/no-op</span></div>
+    </div>${rows}</div>`;
+}
+
+async function render() {
+  if (!current) return;
+  const live = await loadLive(current);
+  $("app").innerHTML = `<div class="grid">${profile(current, live)}</div>${timeline(current, live)}`;
+}
+
+async function go(name) {
+  clearInterval(timer);
+  $("msg").innerHTML = `<div class="muted">Resolving ${esc(name)} on Sepolia ENS…</div>`;
+  $("app").innerHTML = "";
+  try {
+    current = await resolveAgent(name);
+    history.replaceState(null, "", `?name=${encodeURIComponent(current.name)}`);
+    $("msg").innerHTML = "";
+    await render();
+    timer = setInterval(() => render().catch(() => {}), 10_000);
+  } catch (e) {
+    current = null;
+    $("msg").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  }
+}
+
+window.vigil = { resolveAgent, loadLive, profile, timeline }; // for console debugging
+$("f").addEventListener("submit", (ev) => { ev.preventDefault(); const v = $("name").value; if (v) go(v); });
+const initial = qs.get("name");
+if (initial) { $("name").value = initial; go(initial); }
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "vigil",
+  "private": true,
+  "scripts": {
+    "postinstall": "npm --prefix agent install",
+    "doctor": "npm --prefix agent run doctor",
+    "agent": "npm --prefix agent run agent",
+    "once": "npm --prefix agent run once",
+    "approve": "npm --prefix agent run approve --",
+    "pending": "npm --prefix agent run pending",
+    "web": "npx --yes serve web -l 5173"
+  }
+}
