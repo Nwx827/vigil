@@ -15,7 +15,8 @@
     "setup:8004": "tsx scripts/register-8004.ts",
     "ens:records": "tsx scripts/ens-records.ts",
     "web": "npx --yes serve ../web -l 5173",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "ens:usdc": "tsx scripts/mint-ens-usdc.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

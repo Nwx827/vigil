@@ -37,6 +37,8 @@ export const cfg = {
   webUrl: (process.env.WEB_URL?.trim() || "").replace(/\/$/, ""),
   hasClaude: !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE),
   model: process.env.CLAUDE_MODEL?.trim() || "claude-opus-5-5",
+  geminiKey: process.env.GEMINI_API_KEY?.trim() || "",
+  geminiModel: process.env.GEMINI_MODEL?.trim() || "",
 
   maxTradeHbar: num("MAX_TRADE_HBAR", 5),
   dailyCapHbar: num("DAILY_CAP_HBAR", 20),

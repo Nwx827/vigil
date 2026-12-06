@@ -54,9 +54,10 @@ if (cfg.hcsTopicId) {
 if (cfg.agentId) ok(`ERC-8004 AGENT_ID ${cfg.agentId}`);
 else fail("ERC-8004 AGENT_ID not set", "run `npm run setup:8004`");
 
-console.log("\n[Claude]");
-if (cfg.hasClaude) ok(`credentials present, model ${cfg.model}`);
-else warn("no ANTHROPIC_API_KEY: the agent uses its rule-based fallback brain (works, but set a key for the demo)");
+console.log("\n[Brain]");
+if (cfg.hasClaude) ok(`Claude credentials present, model ${cfg.model}`);
+else if (cfg.geminiKey) ok(`Gemini key present (free tier), model ${cfg.geminiModel || "gemini-flash-latest"}`);
+else warn("no ANTHROPIC_API_KEY or GEMINI_API_KEY: the agent uses its rule-based fallback brain");
 
 console.log("\n[ENS / Sepolia]");
 if (!cfg.ensName) fail("ENS_NAME not set", "register a name on https://sepolia.app.ens.domains and put it in .env");

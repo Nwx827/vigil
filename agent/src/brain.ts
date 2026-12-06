@@ -33,8 +33,59 @@ Strategy rules:
 6. You do not execute anything yourself. Deterministic guardrails (per-trade limit, daily cap, cooldown, gas reserve) check your decision afterwards; trades above limits.maxTradeHbar wait for a human. Still, propose what you believe is right and explain why.
 7. Reasoning: 1-3 plain sentences that cite the numbers you used. confidence is 0..1.`;
 
+// ---- Gemini (free tier via Google AI Studio key), REST + JSON schema, validated with the same Zod schema ----
+const GEMINI_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    action: { type: "STRING", enum: ["HOLD", "SWAP_HBAR_TO_USDC", "SWAP_USDC_TO_HBAR"] },
+    amount_hbar: { type: "NUMBER", description: "Trade size in HBAR terms. 0 for HOLD." },
+    confidence: { type: "NUMBER", description: "0..1" },
+    reasoning: { type: "STRING", description: "1-3 short sentences citing the numbers used." },
+    risk_flags: { type: "ARRAY", items: { type: "STRING" } },
+  },
+  required: ["action", "amount_hbar", "confidence", "reasoning", "risk_flags"],
+  propertyOrdering: ["action", "amount_hbar", "confidence", "reasoning", "risk_flags"],
+};
+
+async function gemini(snap: Snapshot): Promise<Decision> {
+  const models = [cfg.geminiModel, "gemini-flash-latest", "gemini-2.5-flash"].filter(Boolean);
+  let lastErr = "";
+  for (const model of models) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": cfg.geminiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: "user", parts: [{ text: JSON.stringify(snap) }] }],
+        generationConfig: { responseMimeType: "application/json", responseSchema: GEMINI_SCHEMA, temperature: 0.2 },
+      }),
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (r.status === 404) {
+      lastErr = `model ${model} not found`;
+      continue;
+    }
+    if (!r.ok) throw new Error(`gemini ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    const j = (await r.json()) as any;
+    const text = j.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? "").join("") ?? "";
+    const d = Decision.parse(JSON.parse(text));
+    return { ...d, amount_hbar: Math.max(0, d.amount_hbar), confidence: Math.min(1, Math.max(0, d.confidence)), brain: model };
+  }
+  throw new Error(lastErr || "no gemini model available");
+}
+
 export async function decide(snap: Snapshot): Promise<Decision> {
-  if (!cfg.hasClaude) return { ...ruleBased(snap), brain: "rules (no Claude credentials)" };
+  if (!cfg.hasClaude) {
+    if (cfg.geminiKey) {
+      try {
+        return await gemini(snap);
+      } catch (e) {
+        console.warn("[brain] Gemini unavailable; using rule-based fallback:", (e as Error).message);
+        return { ...ruleBased(snap), brain: "rules (gemini error)" };
+      }
+    }
+    return { ...ruleBased(snap), brain: "rules (no LLM key)" };
+  }
   try {
     const client = new Anthropic({ timeout: 90_000 });
     const res = await client.messages.parse({

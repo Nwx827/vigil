@@ -78,7 +78,9 @@ Prize tracks: **Hedera, "Smartest DeFi Agent"** and **ENS, "Best Integration of 
 4. Prefer HOLD when the signal is weak or the data is unreliable.
 5. Always cite the numbers used in the reasoning.
 
-**Fallback:** if Claude is unavailable, refuses, or returns unparseable output, a rule-based brain with the same output shape takes over. The `brain` field on HCS records which one decided, so the loop never dies and the source of each decision is visible.
+**Free alternative:** without an Anthropic key, the same prompt and output schema run on Google Gemini (free AI Studio key, `GEMINI_API_KEY`), validated by the same Zod schema.
+
+**Fallback:** if the LLM is unavailable, refuses, or returns unparseable output, a rule-based brain with the same output shape takes over. The `brain` field on HCS records which one decided, so the loop never dies and the source of each decision is visible.
 
 **Guardrail policy** ([guard.ts](agent/src/guard.ts)) is a pure function:
 
