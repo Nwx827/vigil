@@ -2,6 +2,19 @@
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "Vigil",
   "description": "Guarded DeFi treasury agent on Hedera: Claude decides HBAR/USDC rebalances on SaucerSwap, deterministic guardrails gate execution, every decision is logged to HCS.",
-  "services": [],
-  "supportedTrust": ["reputation"]
+  "services": [
+    {
+      "name": "hcs-audit-log",
+      "endpoint": "hedera:testnet:topic:0.0.11764758"
+    }
+  ],
+  "supportedTrust": [
+    "reputation"
+  ],
+  "registrations": [
+    {
+      "agentId": 621,
+      "agentRegistry": "eip155:296:0x8004A818BFB912233c491871b3d84c89A494BD9e"
+    }
+  ]
 }

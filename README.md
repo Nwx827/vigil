@@ -20,9 +20,10 @@ Prize tracks: **Hedera, "Smartest DeFi Agent"** and **ENS, "Best Integration of 
 |---|---|
 | Live dashboard | `https://<your-deployment>.vercel.app/?name=<ens-name>` *(fill in)* |
 | ENS name | `<vigil.yourname.eth>` *(fill in)* |
-| Treasury account | `0.0.x` *(fill in)*, [HashScan](https://hashscan.io/testnet) |
-| HCS decision log | `0.0.x` *(fill in)*, `https://hashscan.io/testnet/topic/0.0.x` |
-| ERC-8004 agent | agentId `N` in IdentityRegistry [`0x8004A818…BD9e`](https://hashscan.io/testnet/contract/0x8004A818BFB912233c491871b3d84c89A494BD9e) (0.0.7919997) |
+| Treasury account | [`0.0.11764514`](https://hashscan.io/testnet/account/0.0.11764514) (EVM `0xE3C906c29F7dfD420dE3d3e2356031d0Bf4844A3`, ECDSA) |
+| HCS decision log | [`0.0.11764758`](https://hashscan.io/testnet/topic/0.0.11764758) (submit key = agent key) |
+| ERC-8004 agent | agentId **621** in IdentityRegistry [`0x8004A818…BD9e`](https://hashscan.io/testnet/contract/0x8004A818BFB912233c491871b3d84c89A494BD9e) (0.0.7919997), [registration tx](https://hashscan.io/testnet/transaction/0x2b80316426bde466999e585e602af0ba254f9feaf82284f2629a503d12d85773) |
+| First swaps | [5 HBAR→USDC, auto](https://hashscan.io/testnet/transaction/0x1d239f778c1f500047bc51c52db52d66a6948b2722f9f82d3631534def49d568) · [10 HBAR→USDC, held then human-approved](https://hashscan.io/testnet/transaction/0xfc0bae3adab4c5a4f1bdf24a1304ace97737c7286ea7ec4359df674c8d295239) · [USDC→HBAR](https://hashscan.io/testnet/transaction/0x19e41a4f1c7482f29954281c48a5689b095a80fdc90ffb12fd7b763616d34a42) |
 | Demo video | *(fill in, ≤ 5 min)* |
 
 ---

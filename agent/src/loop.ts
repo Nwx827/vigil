@@ -44,6 +44,7 @@ export async function tick() {
     decision = { ...decision, action, amount_hbar: +(lim.maxTradeHbar * 2).toFixed(2) };
     forced = (forced ? forced + "," : "") + "large";
   }
+  if (forced) decision = { ...decision, reasoning: `${decision.reasoning} [demo override (${forced}): ${decision.action} ${decision.amount_hbar} HBAR]` };
 
   console.log(`brain [${decision.brain}]: ${decision.action} ${decision.amount_hbar} HBAR (conf ${decision.confidence})`);
   console.log(`  "${decision.reasoning}"`);
